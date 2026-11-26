@@ -6,12 +6,13 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLearningStore } from '../store/useLearningStore';
+import { FONTS, SPACING } from '../theme/tokens';
 import {
-  COLORS,
-  FONTS,
-  SHADOW,
-  SPACING,
-} from '../theme/tokens';
+  useThemeColors,
+  useThemedStyles,
+  type ThemeColors,
+  type ThemeShadow,
+} from '../theme/useTheme';
 import { Tap } from './Tap';
 
 export type BaroTabName = 'index' | 'shorts' | 'symbols' | 'bookmarks';
@@ -29,6 +30,9 @@ export function BaroHeader({ activeRouteName, onNavigateTab }: BaroHeaderProps) 
     typeof rawStreakDays === 'number' && Number.isFinite(rawStreakDays) && rawStreakDays > 0
       ? Math.floor(rawStreakDays)
       : 0;
+
+  const c = useThemeColors();
+  const styles = useThemedStyles(makeStyles);
 
   const isIndexTab = activeRouteName === 'index' || !activeRouteName;
   const hasStreak = currentStreakDays > 0;
@@ -61,7 +65,7 @@ export function BaroHeader({ activeRouteName, onNavigateTab }: BaroHeaderProps) 
               accessibilityRole="button"
               accessibilityLabel="단어 검색으로 이동"
             >
-              <MagnifyingGlass size={19} color={COLORS.text} />
+              <MagnifyingGlass size={19} color={c.text} />
             </Tap>
           ) : null}
 
@@ -72,7 +76,7 @@ export function BaroHeader({ activeRouteName, onNavigateTab }: BaroHeaderProps) 
           >
             <Fire
               size={16}
-              color={hasStreak ? COLORS.primary : COLORS.textMuted}
+              color={hasStreak ? c.primary : c.textMuted}
               weight={hasStreak ? 'fill' : 'regular'}
             />
             <Text
@@ -92,11 +96,12 @@ export function BaroHeader({ activeRouteName, onNavigateTab }: BaroHeaderProps) 
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeColors, shadow: ThemeShadow) =>
+  StyleSheet.create({
   wrapper: {
-    backgroundColor: COLORS.card,
+    backgroundColor: c.card,
     zIndex: 10,
-    ...SHADOW.header,
+    ...shadow.header,
   },
   inner: {
     height: 60,
@@ -117,7 +122,7 @@ const styles = StyleSheet.create({
     fontSize: 23,
     lineHeight: 27,
     fontWeight: '700',
-    color: COLORS.primary,
+    color: c.primary,
     letterSpacing: -0.8,
   },
   rightGroup: {
@@ -147,10 +152,10 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.family,
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.text,
+    color: c.text,
   },
   streakTextMuted: {
     fontWeight: '500',
-    color: COLORS.textMuted,
+    color: c.textMuted,
   },
-});
+  });
