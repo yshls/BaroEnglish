@@ -455,7 +455,11 @@ export function splitWordSpelling(word: string, syllableCount: number): string[]
       const gapLen = gapEnd - gapStart;
 
       if (gapLen <= 1) {
-        cuts.push(gapStart);
+        if (gapLen === 1 && lower[gapStart] === 'x') {
+          cuts.push(gapEnd);
+        } else {
+          cuts.push(gapStart);
+        }
       } else {
         const pair = lower.slice(gapEnd - 2, gapEnd);
         const keepTogether = new Set([
@@ -773,4 +777,519 @@ function normalizeIpaSlashes(ipa: string): string {
   const trimmed = ipa.trim().replace(/^\[|\]$/g, '');
   if (trimmed.startsWith('/') && trimmed.endsWith('/')) return trimmed;
   return `/${trimmed.replace(/^\/|\/$/g, '')}/`;
+}
+
+// ============================================================
+// IPA -> US English TTS-safe 발음 리스펠링 변환기
+// 단음절 철자("e", "xe", "cu", "tion")를 그대로 TTS에 넘기면
+// 알파벳 철자를 하나씩 읽거나("C-U", "X-E") 오발음하는 문제를 방지합니다.
+// ============================================================
+
+type SpeakTokenKind = 'vowel' | 'consonant';
+
+interface SpeakToken {
+  kind: SpeakTokenKind;
+  code: string;
+}
+
+const IPA_SPEAK_TOKENS: [string, SpeakTokenKind, string][] = [
+  // Multi-character vowels / r-colored vowels / diphthongs (longest first)
+  ['ɜːr', 'vowel', 'ER'],
+  ['ɜr', 'vowel', 'ER'],
+  ['ɝ', 'vowel', 'ER'],
+  ['ər', 'vowel', 'ER'],
+  ['ɚ', 'vowel', 'ER'],
+  ['eɪ', 'vowel', 'EY'],
+  ['aɪ', 'vowel', 'AY'],
+  ['oʊ', 'vowel', 'OW'],
+  ['əʊ', 'vowel', 'OW'],
+  ['aʊ', 'vowel', 'AW'],
+  ['ɔɪ', 'vowel', 'OY'],
+  ['iː', 'vowel', 'IY'],
+  ['uː', 'vowel', 'UW'],
+  ['ɑː', 'vowel', 'AA'],
+  ['ɔː', 'vowel', 'AO'],
+  // Multi-character consonants
+  ['tʃ', 'consonant', 'CH'],
+  ['dʒ', 'consonant', 'JH'],
+  ['ʧ', 'consonant', 'CH'],
+  ['ʤ', 'consonant', 'JH'],
+  // Single-character vowels
+  ['æ', 'vowel', 'AE'],
+  ['ɛ', 'vowel', 'EH'],
+  ['ɪ', 'vowel', 'IH'],
+  ['ʊ', 'vowel', 'UH'],
+  ['ʌ', 'vowel', 'AH'],
+  ['ə', 'vowel', 'AH'],
+  ['ɑ', 'vowel', 'AA'],
+  ['ɔ', 'vowel', 'AO'],
+  ['i', 'vowel', 'IY'],
+  ['u', 'vowel', 'UW'],
+  ['e', 'vowel', 'EH'],
+  ['o', 'vowel', 'OW'],
+  ['a', 'vowel', 'AA'],
+  // Single-character consonants
+  ['θ', 'consonant', 'TH'],
+  ['ð', 'consonant', 'DH'],
+  ['ʃ', 'consonant', 'SH'],
+  ['ʒ', 'consonant', 'ZH'],
+  ['ŋ', 'consonant', 'NG'],
+  ['ɡ', 'consonant', 'G'],
+  ['g', 'consonant', 'G'],
+  ['ɹ', 'consonant', 'R'],
+  ['r', 'consonant', 'R'],
+  ['j', 'consonant', 'Y'],
+  ['p', 'consonant', 'P'],
+  ['b', 'consonant', 'B'],
+  ['t', 'consonant', 'T'],
+  ['d', 'consonant', 'D'],
+  ['k', 'consonant', 'K'],
+  ['f', 'consonant', 'F'],
+  ['v', 'consonant', 'V'],
+  ['s', 'consonant', 'S'],
+  ['z', 'consonant', 'Z'],
+  ['h', 'consonant', 'HH'],
+  ['m', 'consonant', 'M'],
+  ['n', 'consonant', 'N'],
+  ['l', 'consonant', 'L'],
+  ['w', 'consonant', 'W'],
+];
+
+const EXACT_IPA_SPEAKABLE: Record<string, string> = {
+  'kjuː': 'cue',
+  'fjuː': 'few',
+  'vjuː': 'view',
+  'hjuː': 'hue',
+  'pjuː': 'pew',
+  'juː': 'you',
+  'aɪ': 'eye',
+  'ðə': 'the',
+  'ðɪs': 'this',
+  'ðæt': 'that',
+  'ðeɪ': 'they',
+  'tuː': 'too',
+  'duː': 'do',
+  'huː': 'who',
+  'wʌn': 'one',
+  'ɛks': 'ecks',
+  'wɜːr': 'were',
+  'ɑːr': 'are',
+  'ɔːr': 'or',
+  'ɔːl': 'all',
+  'aʊr': 'our',
+  'jʊr': 'your',
+  'hɜːr': 'her',
+  'ɡɛt': 'get',
+  'ɡɪv': 'give',
+  'ɡaɪ': 'guy',
+};
+
+const CONSONANT_SPEAK_MAP: Record<string, string> = {
+  P: 'p',
+  B: 'b',
+  T: 't',
+  D: 'd',
+  K: 'k',
+  G: 'g',
+  F: 'f',
+  V: 'v',
+  TH: 'th',
+  DH: 'th',
+  S: 's',
+  Z: 'z',
+  SH: 'sh',
+  ZH: 'zh',
+  HH: 'h',
+  CH: 'ch',
+  JH: 'j',
+  M: 'm',
+  N: 'n',
+  NG: 'ng',
+  L: 'l',
+  R: 'r',
+  W: 'w',
+  Y: 'y',
+};
+
+const SAFE_2_LETTER_WORDS = new Set([
+  'am',
+  'an',
+  'at',
+  'in',
+  'is',
+  'it',
+  'if',
+  'up',
+  'us',
+  'on',
+  'of',
+  'or',
+]);
+
+const SAFE_OW_ONSETS = new Set([
+  'h',
+  'n',
+  'k',
+  'p',
+  'w',
+  'v',
+  'br',
+  'pl',
+  'pr',
+  'ch',
+]);
+
+const MAGIC_E_EY_CODAS = new Set([
+  'P',
+  'B',
+  'T',
+  'D',
+  'K',
+  'M',
+  'N',
+  'L',
+  'F',
+  'V',
+  'Z',
+  'S',
+  'JH',
+]);
+
+const MAGIC_E_AY_CODAS = new Set([
+  'P',
+  'B',
+  'T',
+  'D',
+  'K',
+  'M',
+  'N',
+  'L',
+  'F',
+  'Z',
+  'S',
+]);
+
+function tokenizeIpaForSpeech(rawIpa: string): SpeakToken[] {
+  const cleaned = rawIpa
+    .trim()
+    .replace(/[/[\]ˈˌ.\-\s̩̃ʰ]/g, '')
+    .toLowerCase();
+  const tokens: SpeakToken[] = [];
+  let i = 0;
+
+  while (i < cleaned.length) {
+    let matched = false;
+    for (const [symbol, kind, code] of IPA_SPEAK_TOKENS) {
+      if (cleaned.startsWith(symbol, i)) {
+        tokens.push({ kind, code });
+        i += symbol.length;
+        matched = true;
+        break;
+      }
+    }
+    if (!matched) {
+      i += 1;
+    }
+  }
+
+  return tokens;
+}
+
+function onsetToSpeakable(onset: string[], nextStartsWithFrontEI: boolean): string {
+  if (onset.length === 0) return '';
+  return onset
+    .map((code, idx) => {
+      if (code === 'G' && idx === onset.length - 1 && nextStartsWithFrontEI) {
+        return 'gh';
+      }
+      return CONSONANT_SPEAK_MAP[code] ?? '';
+    })
+    .join('');
+}
+
+function codaToSpeakable(
+  coda: string[],
+  vowelCode: string,
+  hasOnset: boolean
+): string {
+  if (coda.length === 0) return '';
+  const isShortVowel =
+    vowelCode === 'AE' ||
+    vowelCode === 'EH' ||
+    vowelCode === 'IH' ||
+    vowelCode === 'AH';
+
+  if (coda.length === 1) {
+    const c = coda[0];
+    if (isShortVowel) {
+      if (c === 'K') return 'ck';
+      if (c === 'CH') return 'tch';
+      if (c === 'JH') return 'dge';
+      if (c === 'F') return 'ff';
+      if (c === 'S') return 'ss';
+      if (c === 'Z') return 'zz';
+      if (c === 'G' && !hasOnset) return 'gg';
+      if (c === 'L') {
+        if (vowelCode === 'AH') return 'hl';
+        if (vowelCode === 'AE') return 'l';
+        return 'll';
+      }
+    } else if (c === 'JH') {
+      return 'ge';
+    }
+    return CONSONANT_SPEAK_MAP[c] ?? '';
+  }
+
+  // 단모음 + K + S (예: ɛks -> ecks)
+  if (
+    isShortVowel &&
+    coda.length === 2 &&
+    coda[0] === 'K' &&
+    coda[1] === 'S'
+  ) {
+    return 'cks';
+  }
+
+  return coda
+    .map((c, idx) => {
+      if (c === 'JH' && idx === coda.length - 1) {
+        return isShortVowel ? 'dge' : 'ge';
+      }
+      return CONSONANT_SPEAK_MAP[c] ?? '';
+    })
+    .join('');
+}
+
+function renderSpeakableSyllable(
+  onset: string[],
+  vowel: string,
+  coda: string[]
+): string {
+  const hasOnset = onset.length > 0;
+  const hasCoda = coda.length > 0;
+  const codaStr = codaToSpeakable(coda, vowel, hasOnset);
+
+  switch (vowel) {
+    case 'AH': {
+      const on = onsetToSpeakable(onset, false);
+      if (!hasCoda) return hasOnset ? `${on}uh` : 'uhh';
+      const candidate = `${on}u${codaStr}`;
+      if (!hasOnset && candidate.length <= 2 && !SAFE_2_LETTER_WORDS.has(candidate)) {
+        return `uh${codaStr}`;
+      }
+      return candidate;
+    }
+
+    case 'AE': {
+      const on = onsetToSpeakable(onset, false);
+      if (!hasCoda) return hasOnset ? `${on}ah` : 'ahh';
+      const candidate = `${on}a${codaStr}`;
+      if (!hasOnset && candidate.length <= 2 && !SAFE_2_LETTER_WORDS.has(candidate)) {
+        if (codaStr === 'p') return 'app';
+        if (codaStr === 'd') return 'add';
+        if (codaStr === 'b') return 'abb';
+        return `ah${codaStr}`;
+      }
+      return candidate;
+    }
+
+    case 'EH': {
+      const on = onsetToSpeakable(onset, true);
+      if (!hasCoda) return hasOnset ? `${on}eh` : 'ehh';
+      const candidate = `${on}e${codaStr}`;
+      if (!hasOnset && candidate.length <= 2 && !SAFE_2_LETTER_WORDS.has(candidate)) {
+        return `eh${codaStr}`;
+      }
+      return candidate;
+    }
+
+    case 'IH': {
+      const on = onsetToSpeakable(onset, true);
+      if (!hasCoda) return hasOnset ? `${on}ih` : 'ihh';
+      const candidate = `${on}i${codaStr}`;
+      if (!hasOnset && candidate.length <= 2 && !SAFE_2_LETTER_WORDS.has(candidate)) {
+        return `ih${codaStr}`;
+      }
+      return candidate;
+    }
+
+    case 'UH': {
+      const on = onsetToSpeakable(onset, false);
+      if (!hasCoda) return hasOnset ? `${on}oo` : 'ooh';
+      if (coda[0] === 'L') {
+        const rest = codaToSpeakable(coda.slice(1), 'UH', hasOnset);
+        return `${on}ull${rest}`;
+      }
+      if (coda[0] === 'SH') {
+        return `${on}u${codaStr}`;
+      }
+      return `${on}oo${codaStr}`;
+    }
+
+    case 'IY': {
+      const on = onsetToSpeakable(onset, true);
+      if (!hasCoda) return hasOnset ? `${on}ee` : 'eee';
+      if (coda.length === 1 && coda[0] === 'V') return `${on}eeve`;
+      return `${on}ee${codaStr}`;
+    }
+
+    case 'UW': {
+      const on = onsetToSpeakable(onset, false);
+      if (!hasCoda) return hasOnset ? `${on}oo` : 'ooh';
+      if (coda.length === 1 && coda[0] === 'K') return `${on}ewk`;
+      if (coda.length === 1 && coda[0] === 'V') return `${on}oove`;
+      return `${on}oo${codaStr}`;
+    }
+
+    case 'AA': {
+      const on = onsetToSpeakable(onset, false);
+      if (!hasCoda) return hasOnset ? `${on}ah` : 'ahh';
+      if (coda[0] === 'R') {
+        if (!hasOnset && coda.length === 1) return 'are';
+        return `${on}a${codaStr}`;
+      }
+      return `${on}ah${codaStr}`;
+    }
+
+    case 'AO': {
+      const on = onsetToSpeakable(onset, false);
+      if (!hasCoda) return hasOnset ? `${on}aw` : 'aww';
+      if (coda[0] === 'R') {
+        if (coda.length === 1) return hasOnset ? `${on}ore` : 'or';
+        return `${on}o${codaStr}`;
+      }
+      return `${on}aw${codaStr}`;
+    }
+
+    case 'ER': {
+      const on = onsetToSpeakable(onset, false);
+      if (!hasCoda) return hasOnset ? `${on}ur` : 'urr';
+      return `${on}ur${codaStr}`;
+    }
+
+    case 'EY': {
+      const on = onsetToSpeakable(onset, false);
+      if (!hasCoda) return hasOnset ? `${on}ay` : 'eigh';
+      if (coda.length === 1 && MAGIC_E_EY_CODAS.has(coda[0])) {
+        const c = coda[0];
+        if (c === 'S') return `${on}ace`;
+        if (c === 'JH') return `${on}age`;
+        if (c === 'K' && !hasOnset) return 'ache';
+        return `${on}a${CONSONANT_SPEAK_MAP[c]}e`;
+      }
+      return `${on}ay${codaStr}`;
+    }
+
+    case 'AY': {
+      if (!hasCoda) {
+        if (!hasOnset) return 'eye';
+        if (onset.length === 1 && onset[0] === 'G') return 'guy';
+        return `${onsetToSpeakable(onset, true)}igh`;
+      }
+      const on = onsetToSpeakable(onset, true);
+      if (coda.length === 1 && MAGIC_E_AY_CODAS.has(coda[0])) {
+        const c = coda[0];
+        if (c === 'S') return `${on}ice`;
+        return `${on}i${CONSONANT_SPEAK_MAP[c]}e`;
+      }
+      return `${on}igh${codaStr}`;
+    }
+
+    case 'OW': {
+      const on = onsetToSpeakable(onset, false);
+      if (!hasCoda) return hasOnset ? `${on}oh` : 'ohh';
+      if (coda.length === 1 && coda[0] === 'V') return `${on}oave`;
+      return `${on}oa${codaStr}`;
+    }
+
+    case 'AW': {
+      const on = onsetToSpeakable(onset, false);
+      if (!hasCoda) {
+        if (!hasOnset) return 'oww';
+        if (on === 'k') return 'cow';
+        if (SAFE_OW_ONSETS.has(on)) return `${on}ow`;
+        return `${on}aow`;
+      }
+      if (coda[0] === 'L' || coda[0] === 'P') {
+        return `${on}ow${codaStr}`;
+      }
+      return `${on}ou${codaStr}`;
+    }
+
+    case 'OY': {
+      const on = onsetToSpeakable(onset, false);
+      if (!hasCoda) return hasOnset ? `${on}oy` : 'oyy';
+      return `${on}oi${codaStr}`;
+    }
+
+    default:
+      return `${onsetToSpeakable(onset, false)}uh${codaStr}`;
+  }
+}
+
+/**
+ * 음절 IPA(예: "ɛk", "sə", "kjuː", "ʃən")를 미국식 영어 TTS가
+ * 알파벳 철자로 끊어 읽지 않고 실제 발음기호 소리대로 읽을 수 있는
+ * 영어 발음 리스펠링(예: "eck", "suh", "cue", "shun")으로 변환합니다.
+ */
+export function ipaToSpeakableText(ipa: string, fallbackText = ''): string {
+  const normalized = ipa
+    .trim()
+    .replace(/[/[\]ˈˌ.\-\s]/g, '')
+    .toLowerCase();
+
+  if (!normalized) {
+    return fallbackText.trim();
+  }
+
+  if (EXACT_IPA_SPEAKABLE[normalized]) {
+    return EXACT_IPA_SPEAKABLE[normalized];
+  }
+
+  const tokens = tokenizeIpaForSpeech(normalized);
+  if (tokens.length === 0) {
+    return fallbackText.trim() || normalized;
+  }
+
+  const vowelIndices: number[] = [];
+  tokens.forEach((tok, idx) => {
+    if (tok.kind === 'vowel') vowelIndices.push(idx);
+  });
+
+  // 모음 없이 성절 자음만 남은 경우 (예: pl -> puhl, l -> uhl, n -> uhn)
+  if (vowelIndices.length === 0) {
+    const codes = tokens.map((t) => t.code);
+    const last = codes[codes.length - 1];
+    if (last === 'L' || last === 'N' || last === 'M' || last === 'R') {
+      const onset = codes.slice(0, -1);
+      if (last === 'R') {
+        return renderSpeakableSyllable(onset, 'ER', []);
+      }
+      return renderSpeakableSyllable(onset, 'AH', [last]);
+    }
+    return fallbackText.trim() || normalized;
+  }
+
+  if (vowelIndices.length === 1) {
+    const vIdx = vowelIndices[0];
+    const onset = tokens.slice(0, vIdx).map((t) => t.code);
+    const coda = tokens.slice(vIdx + 1).map((t) => t.code);
+    return renderSpeakableSyllable(onset, tokens[vIdx].code, coda);
+  }
+
+  // 드물게 폴백 IPA에 모음이 2개 이상 묶여 들어온 경우 각각 변환 후 연결
+  const chunks: string[] = [];
+  for (let i = 0; i < vowelIndices.length; i += 1) {
+    const vIdx = vowelIndices[i];
+    const prevEnd = i === 0 ? 0 : vowelIndices[i - 1] + 1;
+    const nextStart = i === vowelIndices.length - 1 ? tokens.length : vowelIndices[i + 1];
+    const onset = i === 0 ? tokens.slice(0, vIdx).map((t) => t.code) : [];
+    const coda =
+      i === vowelIndices.length - 1
+        ? tokens.slice(vIdx + 1, nextStart).map((t) => t.code)
+        : tokens.slice(vIdx + 1, nextStart).map((t) => t.code);
+    const chunkOnset = i === 0 ? onset : tokens.slice(prevEnd, vIdx).map((t) => t.code);
+    chunks.push(renderSpeakableSyllable(chunkOnset, tokens[vIdx].code, i === vowelIndices.length - 1 ? coda : []));
+  }
+  return chunks.join(' ');
 }

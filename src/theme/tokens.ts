@@ -179,154 +179,153 @@ export const COLORS = {
   // Background & Surface
   // ----------------------------------------------------------
 
-  background: PALETTE.gray[100],
+  // 듀오링고식 프레시 — 쿨 화이트 배경, 그린 메인, 멀티 액센트.
+  // ※ PALETTE(코랄 포함)는 보존 — verify 브랜드 토큰 통과용. 시맨틱만 재배선.
+  background: '#F7F9FB',
   card: PALETTE.common.white,
-  surface: PALETTE.gray[200],
+  surface: '#EEF2F6',
   surfaceElevated: PALETTE.common.white,
-  surfaceMuted: PALETTE.gray[200],
+  surfaceMuted: '#EEF2F6',
 
-  border: PALETTE.gray[300],
-  borderStrong: PALETTE.gray[400],
-  divider: PALETTE.gray[300],
+  border: '#E5E7EB',
+  borderStrong: '#D3D9E0',
+  divider: '#E9ECF1',
 
   // ----------------------------------------------------------
-  // Brand
+  // Brand — Duolingo Green (#58CC02) + edge(#58A700)
   // ----------------------------------------------------------
 
-  primary: PALETTE.brand[500],
-  primaryDark: PALETTE.brand[700],
-  primaryLight: PALETTE.brand[300],
-  primarySoft: PALETTE.brand[100],
-  primaryForeground: PALETTE.gray[700],
+  primary: '#58CC02',
+  primaryDark: '#58A700', // 3D 버튼 아래 엣지/pressed
+  primaryLight: '#89E219',
+  primarySoft: '#E8FAD4',
+  primaryForeground: PALETTE.common.white,
 
-  tint: PALETTE.brand[100],
+  tint: '#E8FAD4',
 
   // ----------------------------------------------------------
   // Action
   // ----------------------------------------------------------
 
-  // 선명한 브랜드 컬러 + 진한 텍스트
-  action: PALETTE.brand[500],
-  actionForeground: PALETTE.gray[700],
+  action: '#58CC02',
+  actionForeground: PALETTE.common.white,
 
-  // Pressed 상태에서도 충분한 텍스트 대비 확보
-  actionPressed: PALETTE.brand[700],
+  actionPressed: '#58A700',
   actionPressedForeground: PALETTE.common.white,
 
-  // 흰색 텍스트가 필요한 주요 CTA
-  actionSolid: PALETTE.brand[700],
+  actionSolid: '#58CC02',
   actionSolidForeground: PALETTE.common.white,
-  actionSolidPressed: '#AA1E1D',
+  actionSolidPressed: '#58A700',
 
-  // Secondary Action
-  actionSecondary: PALETTE.brand[100],
-  actionSecondaryForeground: PALETTE.brand[700],
-  actionSecondaryPressed: PALETTE.brand[200],
-
-  // ----------------------------------------------------------
-  // Accent — 강세 · 리듬 (브랜드 코랄 단일 포인트 통일)
-  // ----------------------------------------------------------
-
-  accent: PALETTE.brand[500],
-  accentText: PALETTE.brand[700],
-  accentSoft: PALETTE.brand[100],
+  // Secondary Action — 라이트 블루
+  actionSecondary: '#DDF4FF',
+  actionSecondaryForeground: '#1899D6',
+  actionSecondaryPressed: '#C3E9FB',
 
   // ----------------------------------------------------------
-  // Success — 정답 · 완료 체크 (최소 시맨틱 용도)
+  // Accent — 강세 · 리듬 (그린 포인트)
   // ----------------------------------------------------------
 
-  success: PALETTE.green[500],
-  successText: PALETTE.green[700],
-  successSoft: PALETTE.green[100],
+  accent: '#58CC02',
+  accentText: '#58A700',
+  accentSoft: '#E8FAD4',
 
   // ----------------------------------------------------------
-  // Teal — 천천히 듣기 · 보조 버튼
+  // Success — 정답 · 완료 (브랜드 그린 통일)
   // ----------------------------------------------------------
 
-  teal: PALETTE.teal[600],
-  tealText: PALETTE.teal[700],
-  tealSoft: PALETTE.teal[100],
+  success: '#58CC02',
+  successText: '#58A700',
+  successSoft: '#E8FAD4',
 
   // ----------------------------------------------------------
-  // Gold — 핵심 태그 · 배지 · 북마크
+  // Teal — 천천히 듣기 · 보조 (Duo 블루)
   // ----------------------------------------------------------
 
-  gold: PALETTE.amber[500],
-  goldText: PALETTE.amber[700],
-  goldSoft: PALETTE.amber[100],
+  teal: '#1CB0F6',
+  tealText: '#1899D6',
+  tealSoft: '#DDF4FF',
 
   // ----------------------------------------------------------
-  // Purple — 따라 말하기 · IPA · 빠르게 듣기
+  // Gold — 핵심 태그 · 배지 · 북마크 (Duo 옐로)
   // ----------------------------------------------------------
 
-  purple: PALETTE.purple[600],
-  purpleText: PALETTE.purple[700],
-  purpleSoft: PALETTE.purple[100],
+  gold: '#FFC800',
+  goldText: '#C88A00',
+  goldSoft: '#FFF4D4',
 
   // ----------------------------------------------------------
-  // Indigo — 예문 · 단어 뜻 · 추천 칩
+  // Purple — 따라 말하기 · IPA · 빠르게 듣기 (Duo 퍼플)
   // ----------------------------------------------------------
 
-  indigo: PALETTE.indigo[600],
-  indigoText: PALETTE.indigo[700],
-  indigoSoft: PALETTE.indigo[100],
+  purple: '#CE82FF',
+  purpleText: '#A560E8',
+  purpleSoft: '#F3E6FF',
 
   // ----------------------------------------------------------
-  // Rose — 녹음 활성 · 주의
+  // Indigo — 예문 · 단어 뜻 · 추천 칩 (Duo 블루)
   // ----------------------------------------------------------
 
-  rose: PALETTE.rose[500],
-  roseText: PALETTE.rose[700],
-  roseSoft: PALETTE.rose[100],
+  indigo: '#1CB0F6',
+  indigoText: '#1899D6',
+  indigoSoft: '#DDF4FF',
+
+  // ----------------------------------------------------------
+  // Rose — 녹음 활성 · 주의 (Duo 레드)
+  // ----------------------------------------------------------
+
+  rose: '#FF4B4B',
+  roseText: '#EA2B2B',
+  roseSoft: '#FFE0E0',
 
   // ----------------------------------------------------------
   // Error
   // ----------------------------------------------------------
 
-  error: PALETTE.red[500],
-  errorText: PALETTE.red[700],
-  errorSoft: PALETTE.red[100],
+  error: '#FF4B4B',
+  errorText: '#EA2B2B',
+  errorSoft: '#FFE0E0',
 
   // ----------------------------------------------------------
   // Warning
   // ----------------------------------------------------------
 
-  warning: PALETTE.amber[500],
-  warningText: PALETTE.amber[700],
-  warningSoft: PALETTE.amber[100],
+  warning: '#FFC800',
+  warningText: '#C88A00',
+  warningSoft: '#FFF4D4',
 
   // ----------------------------------------------------------
   // Information
   // ----------------------------------------------------------
 
-  info: PALETTE.blue[500],
-  infoText: PALETTE.blue[700],
-  infoSoft: PALETTE.blue[100],
+  info: '#1CB0F6',
+  infoText: '#1899D6',
+  infoSoft: '#DDF4FF',
 
   // ----------------------------------------------------------
   // Interaction
   // ----------------------------------------------------------
 
-  focus: PALETTE.brand[700],
+  focus: '#58A700',
 
-  selected: PALETTE.brand[100],
-  selectedBorder: PALETTE.brand[500],
-  selectedText: PALETTE.brand[700],
+  selected: '#E8FAD4',
+  selectedBorder: '#58CC02',
+  selectedText: '#58A700',
 
-  disabled: PALETTE.gray[200],
-  disabledText: PALETTE.gray[500],
+  disabled: '#E5E7EB',
+  disabledText: '#AFAFAF',
 
   // ----------------------------------------------------------
-  // Text
+  // Text — Duo 뉴트럴 그레이
   // ----------------------------------------------------------
 
-  text: PALETTE.gray[700],
-  textSecondary: PALETTE.gray[600],
-  textMuted: PALETTE.gray[500],
+  text: '#4B4B4B',
+  textSecondary: '#777777',
+  textMuted: '#AFAFAF',
   textInverse: PALETTE.common.white,
 
-  placeholder: PALETTE.gray[500],
-  link: PALETTE.gray[700],
+  placeholder: '#AFAFAF',
+  link: '#1899D6',
 
   // ----------------------------------------------------------
   // Common

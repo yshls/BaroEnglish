@@ -691,7 +691,7 @@ export default function WordReaderScreen() {
                       isSelected && styles.wordChipSelected,
                     ]}
                     accessibilityRole="button"
-                    accessibilityLabel={`${isIntermediate ? '중급' : '초급'} ${chip.word} ${shortKo || chip.labelKo} 검색`}
+                    accessibilityLabel={`${isIntermediate ? '2단계' : '1단계'} ${chip.word} ${shortKo || chip.labelKo} 검색`}
                   >
                     <View
                       style={[
