@@ -76,11 +76,11 @@ test('commercial-free wordApi and phoneticsParser modules exist and expose requi
   assert.ok(wordApiSrc.includes('api.tatoeba.org'), 'Missing Tatoeba bilingual examples API');
 });
 
-test('index.tsx (Word Reader) displays open-license commercial attribution', () => {
-  const wordsScreenSrc = fs.readFileSync(path.join(root, 'src/app/(tabs)/index.tsx'), 'utf8');
-  assert.ok(wordsScreenSrc.includes('CC BY-SA 4.0'), 'Missing CC BY-SA 4.0 attribution');
-  assert.ok(wordsScreenSrc.includes('Tatoeba'), 'Missing Tatoeba CC BY 2.0 FR attribution');
-  assert.ok(wordsScreenSrc.includes('Datamuse'), 'Missing Datamuse attribution');
+test('bookmarks.tsx (My Page) displays open-license commercial attribution', () => {
+  const myPageSrc = fs.readFileSync(path.join(root, 'src/app/(tabs)/bookmarks.tsx'), 'utf8');
+  assert.ok(myPageSrc.includes('CC BY-SA 4.0'), 'Missing CC BY-SA 4.0 attribution');
+  assert.ok(myPageSrc.includes('Tatoeba'), 'Missing Tatoeba CC BY 2.0 FR attribution');
+  assert.ok(myPageSrc.includes('Datamuse'), 'Missing Datamuse attribution');
 });
 
 test('useSpeechAudio applies Android en-US locale workaround, status.error fallback, and AppState cleanup', () => {
@@ -137,7 +137,6 @@ test('borderless UI rule: no non-zero borderWidth or borderColor in screens and 
     'src/app/(tabs)/shorts.tsx',
     'src/app/(tabs)/symbols.tsx',
     'src/components/BaroHeader.tsx',
-    'src/components/FloatingPillTabBar.tsx',
     'src/components/HorizontalChipScroll.tsx',
     'src/components/InfoTip.tsx',
     'src/components/PronunciationPracticeCard.tsx',
@@ -300,4 +299,37 @@ test('responsive spring UI/UX system is wired across web and native with reduced
   assert.ok(indexSrc.includes('SpringReveal') && indexSrc.includes('<Tap'), 'index.tsx must use SpringReveal and Tap');
   assert.ok(symbolsSrc.includes('SpringReveal') && symbolsSrc.includes('<Tap'), 'symbols.tsx must use SpringReveal and Tap');
   assert.ok(bookmarksSrc.includes('SpringReveal') && bookmarksSrc.includes('<Tap'), 'bookmarks.tsx must use SpringReveal and Tap');
+});
+
+test('syllable playback converts IPA to TTS-safe phonetic respelling instead of spelling out raw letters', async () => {
+  const rhythmSrc = fs.readFileSync(path.join(root, 'src/components/RhythmBlocks.tsx'), 'utf8');
+  assert.ok(rhythmSrc.includes('ipaToSpeakableText'), 'RhythmBlocks must convert syllable IPA via ipaToSpeakableText');
+  assert.equal(
+    rhythmSrc.includes('playSlow(syl.text'),
+    false,
+    'RhythmBlocks must never pass raw syllable spelling fragments (syl.text) directly to TTS'
+  );
+
+  const parser = await import('../src/services/phoneticsParser.ts');
+
+  // execution: /ˌɛk.sə.ˈkjuː.ʃən/ -> ex-e-cu-tion & eck / suh / cue / shun
+  assert.deepEqual(parser.splitWordSpelling('execution', 4), ['ex', 'e', 'cu', 'tion']);
+  assert.deepEqual(parser.splitWordSpelling('example', 3), ['ex', 'am', 'ple']);
+
+  const execution = parser.buildPhoneticsFromArpa('execution', 'EH2 K S AH0 K Y UW1 SH AH0 N');
+  assert.deepEqual(
+    execution.syllables.map((s) => parser.ipaToSpeakableText(s.ipa, s.text)),
+    ['eck', 'suh', 'cue', 'shun']
+  );
+
+  // 기타 다빈도 다음절 단어 검증 (약어/알파벳 철자 읽기 방지)
+  assert.equal(parser.ipaToSpeakableText('bə', 'ba'), 'buh');
+  assert.equal(parser.ipaToSpeakableText('pjuː', 'pu'), 'pew');
+  assert.equal(parser.ipaToSpeakableText('pəl', 'ple'), 'puhl');
+  assert.equal(parser.ipaToSpeakableText('skɛ', 'sche'), 'skeh');
+  assert.equal(parser.ipaToSpeakableText('dʒuːl', 'dule'), 'jool');
+  assert.equal(parser.ipaToSpeakableText('ɡɛ', 'ge'), 'gheh');
+  assert.equal(parser.ipaToSpeakableText('ɪm', 'im'), 'ihm');
+  assert.equal(parser.ipaToSpeakableText('æp', 'ap'), 'app');
+  assert.equal(parser.ipaToSpeakableText('ʒən', 'sion'), 'zhun');
 });

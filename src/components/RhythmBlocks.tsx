@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, type GestureResponderEvent, type LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSpeechAudio } from '../hooks/useSpeechAudio';
+import { ipaToSpeakableText } from '../services/phoneticsParser';
 import { COLORS, RADIUS, SPACING, TOUCH, TYPOGRAPHY } from '../theme/tokens';
 import type { SyllableItem } from '../types/learning';
 import {
@@ -241,6 +242,18 @@ export function RhythmBlocks({
     }
   }, [onPlayWord, playNormal, word]);
 
+  const speakSyllable = useCallback(
+    (syl: SyllableItem, key: string) => {
+      if (syllables.length === 1 && word) {
+        void playSlow(word, { key });
+        return;
+      }
+      const speakable = ipaToSpeakableText(syl.ipa, syl.text);
+      void playSlow(speakable, { key });
+    },
+    [playSlow, syllables.length, word]
+  );
+
   const handleToggleQuizMode = useCallback(() => {
     rhythmSessionRef.current += 1;
     setRhythmIndex(null);
@@ -299,7 +312,7 @@ export function RhythmBlocks({
           setWrongIdx(null);
           setCorrectIdx(idx);
           animateBounce(idx, 'primary');
-          void playSlow(syl.text, { key: `rhythm:syl:${idx}:${syl.text}` });
+          speakSyllable(syl, `rhythm:syl:${idx}:${syl.text}`);
         } else {
           triggerErrorHaptic();
           setQuizState('wrong');
@@ -315,9 +328,9 @@ export function RhythmBlocks({
         triggerLightHaptic();
       }
       animateBounce(idx, syl.stress);
-      void playSlow(syl.text, { key: `rhythm:syl:${idx}:${syl.text}` });
+      speakSyllable(syl, `rhythm:syl:${idx}:${syl.text}`);
     },
-    [animateBounce, animateShake, clearRhythmTimers, isQuizHidingStress, playSlow]
+    [animateBounce, animateShake, clearRhythmTimers, isQuizHidingStress, speakSyllable]
   );
 
   const handleRhythmPlay = useCallback(() => {
@@ -344,7 +357,7 @@ export function RhythmBlocks({
           triggerLightHaptic();
         }
         animateBounce(idx, syl.stress);
-        void playSlow(syl.text, { key: `rhythm:seq:${idx}:${syl.text}` });
+        speakSyllable(syl, `rhythm:seq:${idx}:${syl.text}`);
       }, delay);
 
       const duration =
@@ -362,7 +375,7 @@ export function RhythmBlocks({
       if (rhythmSessionRef.current !== session) return;
       setRhythmIndex(null);
     }, cumulativeDelay + 400);
-  }, [animateBounce, clearRhythmTimers, isQuizHidingStress, playSlow, playTargetWord, scheduleTimer, stop, syllables]);
+  }, [animateBounce, clearRhythmTimers, isQuizHidingStress, playTargetWord, scheduleTimer, speakSyllable, stop, syllables]);
 
   // --- 블렌딩(이어읽기): 전체 단어를 보통 속도로 재생하면서 음절 순차 하이라이트 ---
   const handleBlendPlay = useCallback(() => {
@@ -481,10 +494,10 @@ export function RhythmBlocks({
         animateBounce(idx, syl.stress);
         if (syl.stress === 'primary') triggerMediumHaptic();
         else triggerLightHaptic();
-        void playSlow(syl.text, { key: `rhythm:swipe:${idx}:${syl.text}` });
+        speakSyllable(syl, `rhythm:swipe:${idx}:${syl.text}`);
       }
     },
-    [animateBounce, clearRhythmTimers, findSyllableAtX, playSlow, stop, syllables]
+    [animateBounce, clearRhythmTimers, findSyllableAtX, speakSyllable, stop, syllables]
   );
 
   const handleSwipeMove = useCallback(
@@ -497,10 +510,10 @@ export function RhythmBlocks({
         animateBounce(idx, syl.stress);
         if (syl.stress === 'primary') triggerMediumHaptic();
         else triggerLightHaptic();
-        void playSlow(syl.text, { key: `rhythm:swipe:${idx}:${syl.text}` });
+        speakSyllable(syl, `rhythm:swipe:${idx}:${syl.text}`);
       }
     },
-    [animateBounce, findSyllableAtX, playSlow, syllables]
+    [animateBounce, findSyllableAtX, speakSyllable, syllables]
   );
 
   const handleSwipeRelease = useCallback(() => {

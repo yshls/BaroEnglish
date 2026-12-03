@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { splitWordSpelling } from '../services/phoneticsParser';
 import type { CoreWord } from '../types/learning';
 import { safeAsyncStorage } from './safeAsyncStorage';
 
@@ -109,11 +110,11 @@ export const useWordCacheStore = create<WordCacheState>()(
     }),
     {
       name: 'baro-english-word-cache-v3',
-      version: 4,
+      version: 5,
       storage: createJSONStorage(() => safeAsyncStorage),
       migrate: (persistedState, version) => {
         const state = (persistedState ?? {}) as Partial<WordCacheState>;
-        if (version >= 4 || !state.cachedWords) {
+        if (version >= 5 || !state.cachedWords) {
           return state as WordCacheState;
         }
 
@@ -129,20 +130,40 @@ export const useWordCacheStore = create<WordCacheState>()(
         for (const [key, item] of Object.entries(state.cachedWords)) {
           if (!item || !Array.isArray(item.syllables)) continue;
           let changed = false;
-          const nextSyllables = item.syllables.map((syl, idx) => {
-            const part = syl.text.toLowerCase().replace(/[^a-z]/g, '');
-            if (idx === 0 && syl.isSchwa && prefixPatch[part]) {
-              changed = true;
-              const patch = prefixPatch[part];
-              return {
-                ...syl,
-                ipa: patch.ipa,
-                koHint: patch.koHint,
-                isSchwa: false,
-              };
+          let nextSyllables = item.syllables;
+
+          if (version < 4) {
+            nextSyllables = nextSyllables.map((syl, idx) => {
+              const part = syl.text.toLowerCase().replace(/[^a-z]/g, '');
+              if (idx === 0 && syl.isSchwa && prefixPatch[part]) {
+                changed = true;
+                const patch = prefixPatch[part];
+                return {
+                  ...syl,
+                  ipa: patch.ipa,
+                  koHint: patch.koHint,
+                  isSchwa: false,
+                };
+              }
+              return syl;
+            });
+          }
+
+          // v4 -> v5: 'x' 포함 단어 철자 음절 분리 보정 (예: e-xe-cu-tion -> ex-e-cu-tion)
+          if (item.word.toLowerCase().includes('x') && nextSyllables.length > 1) {
+            const fixedParts = splitWordSpelling(item.word, nextSyllables.length);
+            if (fixedParts.length === nextSyllables.length) {
+              const diff = fixedParts.some((p, i) => p !== nextSyllables[i].text);
+              if (diff) {
+                changed = true;
+                nextSyllables = nextSyllables.map((syl, i) => ({
+                  ...syl,
+                  text: fixedParts[i],
+                }));
+              }
             }
-            return syl;
-          });
+          }
+
           nextCached[key] = changed
             ? {
                 ...item,

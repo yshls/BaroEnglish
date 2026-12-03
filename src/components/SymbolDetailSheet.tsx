@@ -31,9 +31,9 @@ const DIFFICULTY_TABS: {
   titleLabel: string;
   activeBg: string;
 }[] = [
-  { id: 'beginner', label: '초급', titleLabel: '초급', activeBg: COLORS.text },
-  { id: 'intermediate', label: '중급', titleLabel: '중급', activeBg: COLORS.text },
-  { id: 'advanced', label: '고급', titleLabel: '고급', activeBg: COLORS.text },
+  { id: 'beginner', label: '1단계', titleLabel: '1단계', activeBg: COLORS.text },
+  { id: 'intermediate', label: '2단계', titleLabel: '2단계', activeBg: COLORS.text },
+  { id: 'advanced', label: '3단계', titleLabel: '3단계', activeBg: COLORS.text },
 ];
 
 interface SymbolDetailSheetProps {
