@@ -10,8 +10,15 @@ import {
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { WebAnalytics } from '../components/WebAnalytics';
 import { useStudyTracker } from '../hooks/useStudyTracker';
-import { COLORS, LAYOUT, SHADOW, SPACING } from '../theme/tokens';
+import { LAYOUT, SPACING } from '../theme/tokens';
 import { useAppFonts } from '../theme/useAppFonts';
+import {
+  useIsDark,
+  useThemeColors,
+  useThemedStyles,
+  type ThemeColors,
+  type ThemeShadow,
+} from '../theme/useTheme';
 
 if (
   Platform.OS === 'android' &&
@@ -24,6 +31,9 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useAppFonts();
   const { width } = useWindowDimensions();
   useStudyTracker();
+  const c = useThemeColors();
+  const isDark = useIsDark();
+  const styles = useThemedStyles(makeStyles);
 
   if (!fontsLoaded && !fontError) {
     return null;
@@ -36,7 +46,7 @@ export default function RootLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: COLORS.background },
+        contentStyle: { backgroundColor: c.background },
       }}
     >
       <Stack.Screen name="(tabs)" />
@@ -45,7 +55,7 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       {Platform.OS === 'web' ? (
         <View
           style={[
@@ -70,24 +80,25 @@ export default function RootLayout() {
   );
 }
 
-const styles = StyleSheet.create({
-  webStage: {
-    flex: 1,
-    width: '100%',
-    alignItems: 'center',
-    backgroundColor: COLORS.surface,
-  },
-  webStageDesktop: {
-    paddingHorizontal: SPACING.lg,
-  },
-  webPhoneFrame: {
-    flex: 1,
-    width: '100%',
-    maxWidth: LAYOUT.mobileFrameMaxWidth,
-    backgroundColor: COLORS.background,
-    overflow: 'hidden',
-  },
-  webPhoneFrameDesktop: {
-    ...SHADOW.floating,
-  },
-});
+const makeStyles = (c: ThemeColors, shadow: ThemeShadow) =>
+  StyleSheet.create({
+    webStage: {
+      flex: 1,
+      width: '100%',
+      alignItems: 'center',
+      backgroundColor: c.surface,
+    },
+    webStageDesktop: {
+      paddingHorizontal: SPACING.lg,
+    },
+    webPhoneFrame: {
+      flex: 1,
+      width: '100%',
+      maxWidth: LAYOUT.mobileFrameMaxWidth,
+      backgroundColor: c.background,
+      overflow: 'hidden',
+    },
+    webPhoneFrameDesktop: {
+      ...shadow.floating,
+    },
+  });

@@ -11,7 +11,14 @@ import {
 } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useLearningStore } from '../store/useLearningStore';
-import { COLORS, FONTS, LAYOUT, RADIUS, SHADOW, SPACING, Z_INDEX } from '../theme/tokens';
+import { FONTS, LAYOUT, RADIUS, SPACING, Z_INDEX } from '../theme/tokens';
+import {
+  useIsDark,
+  useThemeColors,
+  useThemedStyles,
+  type ThemeColors,
+  type ThemeShadow,
+} from '../theme/useTheme';
 import { triggerLightHaptic } from '../utils/haptics';
 import { BookOpen, Play, SpeakerHigh, User } from './PlumpIcons';
 
@@ -36,8 +43,8 @@ const PILL_PADDING = 5;
 const TAB_GAP = 2;
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
-function renderTabIcon(name: string, focused: boolean) {
-  const color = focused ? COLORS.text : COLORS.textMuted;
+function renderTabIcon(name: string, focused: boolean, c: ThemeColors) {
+  const color = focused ? c.text : c.textMuted;
   const weight = focused ? 'fill' : 'regular';
 
   switch (name) {
@@ -63,6 +70,9 @@ export function FloatingPillTabBar({
 }: FloatingPillTabBarProps) {
   const nickname = useLearningStore((s) => s.nickname);
   const customMyLabel = nickname.trim();
+  const c = useThemeColors();
+  const isDark = useIsDark();
+  const styles = useThemedStyles(makeStyles);
 
   // 탭 순서를 항상 [단어 읽기, 발음기호, 발음 쇼츠, 마이페이지]로 고정 (마이페이지 맨 오른쪽)
   const orderedRoutes = [...state.routes].sort((a, b) => {
@@ -157,7 +167,7 @@ export function FloatingPillTabBar({
         {/* 글래스모피즘 반투명 블러 배경 */}
         <BlurView
           intensity={60}
-          tint="light"
+          tint={isDark ? 'dark' : 'light'}
           pointerEvents="none"
           style={styles.pillBlur}
         />
@@ -232,7 +242,7 @@ export function FloatingPillTabBar({
                 <Animated.View
                   style={[styles.iconWrap, { transform: [{ scale: iconScale }] }]}
                 >
-                  {renderTabIcon(route.name, isFocused)}
+                  {renderTabIcon(route.name, isFocused, c)}
                   {showBadge ? (
                     <View style={styles.badge}>
                       <Text style={styles.badgeText} allowFontScaling={false}>
@@ -258,13 +268,14 @@ export function FloatingPillTabBar({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: ThemeColors, shadow: ThemeShadow) =>
+  StyleSheet.create({
   outerWrap: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: COLORS.transparent,
+    backgroundColor: c.transparent,
     paddingHorizontal: SPACING.sm,
     paddingTop: 4,
     alignItems: 'center',
@@ -282,7 +293,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.6)',
     padding: PILL_PADDING,
     gap: TAB_GAP,
-    ...SHADOW.floating,
+    ...shadow.floating,
   },
   pillBlur: {
     position: 'absolute',
@@ -302,7 +313,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.55)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.7)',
-    ...SHADOW.card,
+    ...shadow.card,
   },
   tabItem: {
     flex: 1,
@@ -312,7 +323,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 4,
     borderRadius: RADIUS.pill,
-    backgroundColor: COLORS.transparent,
+    backgroundColor: c.transparent,
     zIndex: 1,
   },
   tabItemActive: {
@@ -338,7 +349,7 @@ const styles = StyleSheet.create({
     height: 16,
     borderRadius: RADIUS.pill,
     paddingHorizontal: 4,
-    backgroundColor: COLORS.primary,
+    backgroundColor: c.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -346,18 +357,18 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.family,
     fontSize: 10,
     fontWeight: '700',
-    color: COLORS.white,
+    color: c.white,
     lineHeight: 12,
   },
   tabLabel: {
     fontFamily: FONTS.family,
     fontSize: 11,
     fontWeight: '500',
-    color: COLORS.textMuted,
+    color: c.textMuted,
     marginTop: 2,
   },
   tabLabelActive: {
     fontWeight: '700',
-    color: COLORS.text,
+    color: c.text,
   },
-});
+  });
